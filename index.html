@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlashTransfer - Instant P2P File Sharing</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <span class="logo-icon">⚡</span>
+                <span class="logo-text">FlashTransfer</span>
+            </div>
+            <div class="nav-status">
+                <span class="status-dot online"></span>
+                <span class="status-text">Online</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        
+        <!-- Hero Section -->
+        <div class="hero-section">
+            <h1 class="hero-title">Share Files at Lightning Speed</h1>
+            <p class="hero-subtitle">Direct device-to-device transfer • No uploads • Complete privacy</p>
+        </div>
+
+        <!-- Mode Toggle -->
+        <div class="mode-toggle">
+            <button class="toggle-btn active" data-mode="send">
+                <span class="toggle-icon">📤</span>
+                <span class="toggle-label">Send</span>
+            </button>
+            <button class="toggle-btn" data-mode="receive">
+                <span class="toggle-icon">📥</span>
+                <span class="toggle-label">Receive</span>
+            </button>
+        </div>
+
+        <!-- Send Panel -->
+        <div class="panel send-panel active" id="sendPanel">
+            
+            <!-- Step 1: File Selection -->
+            <div class="step-container" id="step1">
+                <div class="step-header">
+                    <span class="step-number">1</span>
+                    <h3>Select Files</h3>
+                </div>
+                
+                <div class="drop-zone" id="dropZone">
+                    <div class="drop-icon">📁</div>
+                    <p class="drop-text">Drop files here or click to browse</p>
+                    <input type="file" id="fileInput" multiple style="display: none;">
+                    <button class="btn-secondary" onclick="document.getElementById('fileInput').click()">
+                        Browse Files
+                    </button>
+                </div>
+
+                <div class="file-list" id="fileList" style="display: none;">
+                    <h4>Selected Files:</h4>
+                    <div id="fileItems"></div>
+                    <div class="file-actions">
+                        <button class="btn-danger" onclick="clearFiles()">Clear All</button>
+                        <button class="btn-primary" onclick="createRoom()">Create Room →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 2: Room Creation -->
+            <div class="step-container" id="step2" style="display: none;">
+                <div class="step-header">
+                    <span class="step-number">2</span>
+                    <h3>Share Room Code</h3>
+                </div>
+
+                <div class="room-display">
+                    <div class="qr-container">
+                        <div id="qrcode"></div>
+                    </div>
+                    
+                    <div class="room-code-box">
+                        <label>Room Code</label>
+                        <div class="code-display">
+                            <span id="roomCode">--------</span>
+                            <button class="copy-btn" onclick="copyRoomCode()" title="Copy to clipboard">
+                                📋
+                            </button>
+                        </div>
+                        <p class="code-hint">Scan QR or enter code on receiver device</p>
+                    </div>
+                </div>
+
+                <div class="connection-status" id="senderStatus">
+                    <div class="spinner"></div>
+                    <p>Waiting for receiver to connect...</p>
+                </div>
+            </div>
+
+            <!-- Step 3: Transfer Progress -->
+            <div class="step-container" id="step3" style="display: none;">
+                <div class="step-header">
+                    <span class="step-number">3</span>
+                    <h3>Transferring Files</h3>
+                </div>
+
+                <div class="transfer-progress">
+                    <div class="current-file">
+                        <span class="file-name" id="currentFileName">filename.pdf</span>
+                        <span class="file-size" id="currentFileSize">2.5 MB</span>
+                    </div>
+                    
+                    <div class="progress-bar-container">
+                        <div class="progress-bar" id="progressBar">
+                            <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                        </div>
+                        <span class="progress-percent" id="progressPercent">0%</span>
+                    </div>
+
+                    <div class="transfer-stats">
+                        <div class="stat">
+                            <span class="stat-label">Speed</span>
+                            <span class="stat-value" id="transferSpeed">-- MB/s</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-label">Time Left</span>
+                            <span class="stat-value" id="timeLeft">--:--</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Receive Panel -->
+        <div class="panel receive-panel" id="receivePanel">
+            
+            <!-- Step 1: Join Room -->
+            <div class="step-container" id="recvStep1">
+                <div class="step-header">
+                    <span class="step-number">1</span>
+                    <h3>Enter Room Code</h3>
+                </div>
+
+                <div class="code-input-container">
+                    <input 
+                        type="text" 
+                        id="roomCodeInput" 
+                        placeholder="Enter 8-character code"
+                        maxlength="8"
+                        class="code-input"
+                    >
+                    <button class="btn-primary" onclick="joinRoom()">
+                        Connect to Sender
+                    </button>
+                </div>
+
+                <p class="hint-text">Ask sender for their room code or scan their QR code</p>
+            </div>
+
+            <!-- Step 2: Accept Transfer -->
+            <div class="step-container" id="recvStep2" style="display: none;">
+                <div class="step-header">
+                    <span class="step-number">2</span>
+                    <h3>Incoming Files</h3>
+                </div>
+
+                <div class="incoming-files" id="incomingFiles">
+                    <div class="file-preview">
+                        <span class="preview-icon">📄</span>
+                        <div class="preview-info">
+                            <span class="preview-name" id="previewFileName">document.pdf</span>
+                            <span class="preview-size" id="previewFileSize">2.5 MB</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accept-actions">
+                    <button class="btn-danger" onclick="rejectTransfer()">Decline</button>
+                    <button class="btn-success" onclick="acceptTransfer()">Accept & Download</button>
+                </div>
+            </div>
+
+            <!-- Step 3: Receiving Progress -->
+            <div class="step-container" id="recvStep3" style="display: none;">
+                <div class="step-header">
+                    <span class="step-number">3</span>
+                    <h3>Receiving Files</h3>
+                </div>
+
+                <div class="transfer-progress">
+                    <div class="current-file">
+                        <span class="file-name" id="recvFileName">filename.pdf</span>
+                        <span class="file-size" id="recvFileSize">2.5 MB</span>
+                    </div>
+                    
+                    <div class="progress-bar-container">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="recvProgressFill" style="width: 0%"></div>
+                        </div>
+                        <span class="progress-percent" id="recvProgressPercent">0%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="security-badge">
+            <span class="badge-icon">🔒</span>
+            <span class="badge-text">End-to-end encrypted • Files never stored on server</span>
+        </div>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
